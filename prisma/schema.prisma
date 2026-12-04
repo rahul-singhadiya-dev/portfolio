@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum SocialPlatform {
+  EMAIL
+  GITHUB
+  LINKEDIN
+  X
+}
+
+enum LinkProofStatus {
+  UNCHECKED
+  LIVE
+  OFFLINE
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          UserRole?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+model Profile {
+  id                  String   @id @default("singleton")
+  name                String
+  role                String
+  description         String?
+  location            String?
+  pronouns            String?
+  photoUrl            String?
+  photoPublicId       String?
+  photoAlt            String?
+  typingPhrases       String[]
+  availabilityEnabled Boolean  @default(true)
+  availabilityText    String?  @default("Open to work")
+  resumeUrl           String?
+  resumePublicId      String?
+  resumeFileName      String?
+  resumeSizeBytes     Int?
+  updatedAt           DateTime @updatedAt
+}
+
+model About {
+  id            String   @id @default("singleton")
+  bio           String
+  photoUrl      String?
+  photoPublicId String?
+  photoAlt      String?
+  updatedAt     DateTime @updatedAt
+}
+
+model TimelineItem {
+  id        String    @id @default(cuid())
+  period    String
+  title     String
+  detail    String?
+  sortOrder Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([sortOrder])
+  @@index([deletedAt])
+}
+
+model Project {
+  id        String          @id @default(cuid())
+  slug      String          @unique
+  title     String
+  tagline   String
+  summary   String
+  category  String          @default("FULL_STACK")
+  liveUrl   String?
+  githubUrl String?
+  stack     String[]
+  featured  Boolean         @default(false)
+  sortOrder       Int             @default(0)
+  status          PublishStatus   @default(PUBLISHED)
+  proofStatus     LinkProofStatus @default(UNCHECKED)
+  proofCheckedAt  DateTime?
+  proofHttpStatus Int?
+  deletedAt       DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  images    ProjectImage[]
+
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model ProjectCategory {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  label     String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
+model ProjectImage {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  publicId  String
+  alt       String
+  width     Int
+  height    Int
+  sortOrder Int     @default(0)
+
+  @@index([projectId, sortOrder])
+}
+
+model Skill {
+  id        String        @id @default(cuid())
+  name      String
+  sortOrder Int           @default(0)
+  status    PublishStatus @default(PUBLISHED)
+  deletedAt DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
+
+model SocialLink {
+  id        String         @id @default(cuid())
+  platform  SocialPlatform
+  url       String
+  handle    String
+  sortOrder Int            @default(0)
+  status    PublishStatus  @default(PUBLISHED)
+  deletedAt DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([status, sortOrder])
+  @@index([deletedAt])
+}
