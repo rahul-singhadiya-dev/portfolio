@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { notFound } from "next/navigation";
 import { getResumeUrl } from "@/lib/data/cached/resume";
 
 export async function GET() {
+  await connection();
   const resumeUrl = await getResumeUrl();
 
   if (!resumeUrl) {
@@ -13,6 +14,7 @@ export async function GET() {
     status: 307,
     headers: {
       "X-Robots-Tag": "noindex",
+      "Cache-Control": "no-store",
     },
   });
 }

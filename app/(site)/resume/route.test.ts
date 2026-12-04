@@ -6,6 +6,13 @@ const notFoundMock = vi.fn(() => {
 });
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    connection: vi.fn().mockResolvedValue(undefined),
+  };
+});
 vi.mock("next/navigation", () => ({
   notFound: () => notFoundMock(),
 }));
