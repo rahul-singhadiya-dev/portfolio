@@ -4,18 +4,28 @@ import * as React from "react";
 import { m, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { MOTION_DURATION, MOTION_EASING, MOTION_SPRING } from "@/lib/motion";
 
+function subscribeHover(callback: () => void) {
+  const mql = window.matchMedia("(hover: hover)");
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getHoverSnapshot() {
+  return window.matchMedia("(hover: hover)").matches;
+}
+
 export function CardTilt({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
-  const [canHover, setCanHover] = React.useState(false);
+  const canHover = React.useSyncExternalStore(
+    subscribeHover,
+    getHoverSnapshot,
+    () => false,
+  );
 
   const rotateXRaw = useMotionValue(0);
   const rotateYRaw = useMotionValue(0);
   const rotateX = useSpring(rotateXRaw, MOTION_SPRING.soft);
   const rotateY = useSpring(rotateYRaw, MOTION_SPRING.soft);
-
-  React.useEffect(() => {
-    setCanHover(window.matchMedia("(hover: hover)").matches);
-  }, []);
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (reduced || !canHover || event.pointerType !== "mouse") return;

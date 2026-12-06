@@ -20,11 +20,13 @@ export function PublishToggle({
 }) {
   const router = useRouter();
   const [checked, setChecked] = React.useState(published);
+  const [prevPublished, setPrevPublished] = React.useState(published);
   const [pending, setPending] = React.useState(false);
 
-  React.useEffect(() => {
+  if (prevPublished !== published) {
+    setPrevPublished(published);
     setChecked(published);
-  }, [published]);
+  }
 
   async function handleChange(nextPublished: boolean) {
     const previous = checked;

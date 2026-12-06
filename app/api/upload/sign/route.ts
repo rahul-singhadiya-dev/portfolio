@@ -17,10 +17,10 @@ export async function POST(req: Request) {
     }
 
     const signed = createSignedUploadParams(parsed.data);
-    return jsonOk(signed, 200);
+    return jsonOk(signed, 200, { "x-request-id": requestId });
   } catch (err) {
     if (err instanceof AuthError) {
-      return apiError(err.code, err.message);
+      return apiError(err.code, err.message, { "x-request-id": requestId });
     }
 
     console.error({
@@ -28,6 +28,8 @@ export async function POST(req: Request) {
       requestId,
       err,
     });
-    return apiError("INTERNAL", "Couldn't prepare upload.");
+    return apiError("INTERNAL", "Couldn't prepare upload.", {
+      "x-request-id": requestId,
+    });
   }
 }

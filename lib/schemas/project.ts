@@ -43,6 +43,6 @@ export const upsertProjectCategorySchema = z.object({
     .max(40, "Keep the label under 40 characters."),
 });
 
-export type ProjectImageInput = z.infer<typeof projectImageSchema>;
+type ProjectImageInput = z.infer<typeof projectImageSchema>;
 export type UpsertProjectInput = z.infer<typeof upsertProjectSchema>;
 export type UpsertProjectCategoryInput = z.infer<typeof upsertProjectCategorySchema>;

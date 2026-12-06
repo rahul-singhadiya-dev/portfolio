@@ -58,6 +58,7 @@ export function AboutTab({
   const [savingAbout, setSavingAbout] = React.useState(false);
 
   const [timeline, setTimeline] = React.useState(initialTimeline);
+  const [prevTimeline, setPrevTimeline] = React.useState(initialTimeline);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [period, setPeriod] = React.useState("");
@@ -67,9 +68,10 @@ export function AboutTab({
   const [savingItem, setSavingItem] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
-  React.useEffect(() => {
+  if (prevTimeline !== initialTimeline) {
+    setPrevTimeline(initialTimeline);
     setTimeline(initialTimeline);
-  }, [initialTimeline]);
+  }
 
   async function handleSaveAbout() {
     setSavingAbout(true);

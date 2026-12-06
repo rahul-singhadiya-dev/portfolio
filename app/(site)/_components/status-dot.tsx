@@ -48,7 +48,8 @@ export function StatusDot({
 
   React.useEffect(() => {
     if (status === "live" && checkedAt) {
-      setNowMs(Date.now());
+      const id = setTimeout(() => setNowMs(Date.now()), 0);
+      return () => clearTimeout(id);
     }
   }, [status, checkedAt]);
 

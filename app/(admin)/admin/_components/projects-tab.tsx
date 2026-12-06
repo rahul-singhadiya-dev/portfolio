@@ -84,6 +84,7 @@ export function ProjectsTab({
 }) {
   const router = useRouter();
   const [projects, setProjects] = React.useState(initialProjects);
+  const [prevProjects, setPrevProjects] = React.useState(initialProjects);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
 
@@ -110,9 +111,10 @@ export function ProjectsTab({
   );
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
-  React.useEffect(() => {
+  if (prevProjects !== initialProjects) {
+    setPrevProjects(initialProjects);
     setProjects(initialProjects);
-  }, [initialProjects]);
+  }
 
   function openNew() {
     setEditingId(null);

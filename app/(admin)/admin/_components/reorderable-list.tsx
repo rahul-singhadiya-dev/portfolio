@@ -88,11 +88,13 @@ export function ReorderableList<T extends { id: string }>({
 }) {
   const router = useRouter();
   const [ordered, setOrdered] = React.useState(items);
+  const [prevItems, setPrevItems] = React.useState(items);
   const [announcement, setAnnouncement] = React.useState("");
 
-  React.useEffect(() => {
+  if (prevItems !== items) {
+    setPrevItems(items);
     setOrdered(items);
-  }, [items]);
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor),

@@ -27,12 +27,28 @@ export function apiError(
 ) {
   return NextResponse.json(
     { error: { code, message } },
-    { status: STATUS_MAP[code], headers },
+    {
+      status: STATUS_MAP[code],
+      headers: {
+        "x-request-id": headers?.["x-request-id"] ?? crypto.randomUUID(),
+        ...headers,
+      },
+    },
   );
 }
 
-export function jsonOk<T>(data: T, status = 200) {
-  return NextResponse.json(data, { status });
+export function jsonOk<T>(
+  data: T,
+  status = 200,
+  headers?: Record<string, string>,
+) {
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      "x-request-id": headers?.["x-request-id"] ?? crypto.randomUUID(),
+      ...headers,
+    },
+  });
 }
 
 export async function parseBody<T>(

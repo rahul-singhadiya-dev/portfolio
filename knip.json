@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignore": [
+    "components/ui/**",
+    "app/(admin)/_components/panel-error.tsx",
+    "app/(admin)/_components/admin-shell/session-banner.tsx",
+    "lib/motion.ts"
+  ],
+  "ignoreDependencies": [
+    "@neondatabase/serverless",
+    "@radix-ui/react-tabs",
+    "@testing-library/jest-dom"
+  ]
+}

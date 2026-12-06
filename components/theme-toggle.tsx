@@ -5,15 +5,27 @@ import { cn } from "@/lib/utils";
 
 type Theme = "light" | "dark";
 
-export function ThemeToggle({ className }: { className?: string }) {
-  const [theme, setTheme] = React.useState<Theme>("light");
+function subscribeTheme(callback: () => void) {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
 
-  React.useEffect(() => {
-    const current = document.documentElement.getAttribute("data-theme");
-    if (current === "dark" || current === "light") {
-      setTheme(current);
-    }
-  }, []);
+function getThemeSnapshot(): Theme {
+  return document.documentElement.getAttribute("data-theme") === "dark"
+    ? "dark"
+    : "light";
+}
+
+export function ThemeToggle({ className }: { className?: string }) {
+  const theme = React.useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    (): Theme => "light",
+  );
 
   function applyTheme(next: Theme) {
     document.documentElement.setAttribute("data-theme", next);
@@ -22,7 +34,6 @@ export function ThemeToggle({ className }: { className?: string }) {
     } catch {
       // Ignore storage errors in restricted environments
     }
-    setTheme(next);
   }
 
   function handleToggle(event: React.MouseEvent<HTMLButtonElement>) {

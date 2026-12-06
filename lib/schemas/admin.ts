@@ -53,7 +53,7 @@ export const changePasswordSchema = z.object({
     .max(128, "Password must be under 128 characters."),
 });
 
-export type EntityType = z.infer<typeof entityTypeSchema>;
+type EntityType = z.infer<typeof entityTypeSchema>;
 export type PublishableEntity = z.infer<typeof publishableEntitySchema>;
 export type ReorderableEntity = z.infer<typeof reorderableEntitySchema>;
 export type DeleteItemInput = z.infer<typeof deleteItemSchema>;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const loginSearchParamsSchema = z.object({
+const loginSearchParamsSchema = z.object({
   from: z.string().optional(),
 });
 

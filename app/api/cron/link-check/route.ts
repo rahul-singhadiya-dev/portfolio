@@ -29,11 +29,15 @@ export async function GET(req: Request) {
       requestId,
       err: "CRON_SECRET missing",
     });
-    return apiError("INTERNAL", "Cron job is not configured.");
+    return apiError("INTERNAL", "Cron job is not configured.", {
+      "x-request-id": requestId,
+    });
   }
 
   if (!authCheck) {
-    return apiError("UNAUTHENTICATED", "Invalid cron secret.");
+    return apiError("UNAUTHENTICATED", "Invalid cron secret.", {
+      "x-request-id": requestId,
+    });
   }
 
   try {
@@ -74,13 +78,19 @@ export async function GET(req: Request) {
       revalidateContentTags(tags);
     }
 
-    return jsonOk({ checked: results.length, results }, 200);
+    return jsonOk(
+      { checked: results.length, results },
+      200,
+      { "x-request-id": requestId },
+    );
   } catch (err) {
     console.error({
       route: "GET /api/cron/link-check",
       requestId,
       err,
     });
-    return apiError("INTERNAL", "Link check failed.");
+    return apiError("INTERNAL", "Link check failed.", {
+      "x-request-id": requestId,
+    });
   }
 }

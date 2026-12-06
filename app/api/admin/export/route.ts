@@ -16,6 +16,7 @@ export async function GET() {
         "Content-Type": "application/json; charset=utf-8",
         "Content-Disposition": `attachment; filename="rs-content-${dateStamp}.json"`,
         "Cache-Control": "no-store",
+        "x-request-id": requestId,
       },
     });
   } catch (err) {
@@ -29,7 +30,7 @@ export async function GET() {
     }
 
     if (err instanceof AuthError) {
-      return apiError(err.code, err.message);
+      return apiError(err.code, err.message, { "x-request-id": requestId });
     }
 
     console.error({
@@ -37,6 +38,8 @@ export async function GET() {
       requestId,
       err,
     });
-    return apiError("INTERNAL", "Couldn't create the export.");
+    return apiError("INTERNAL", "Couldn't create the export.", {
+      "x-request-id": requestId,
+    });
   }
 }

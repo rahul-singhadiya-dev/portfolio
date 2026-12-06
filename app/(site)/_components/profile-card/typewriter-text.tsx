@@ -51,8 +51,8 @@ export function TypewriterText({ phrases }: TypewriterTextProps) {
         );
         return () => clearTimeout(t);
       }
-      setPhase("holding");
-      return;
+      const t = setTimeout(() => setPhase("holding"), 0);
+      return () => clearTimeout(t);
     }
 
     if (phase === "holding") {
@@ -72,8 +72,8 @@ export function TypewriterText({ phrases }: TypewriterTextProps) {
         );
         return () => clearTimeout(t);
       }
-      setPhase("paused");
-      return;
+      const t = setTimeout(() => setPhase("paused"), 0);
+      return () => clearTimeout(t);
     }
 
     if (phase === "paused") {
