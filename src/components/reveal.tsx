@@ -66,7 +66,7 @@ export function Reveal({
           ? { animate: { clipPath: "inset(0% 0% 0% 0%)", scale: 1 } }
           : {
               whileInView: { clipPath: "inset(0% 0% 0% 0%)", scale: 1 },
-              viewport: { once: true, margin: "-40px" },
+              viewport: { once: true, amount: "some" },
             })}
         transition={{
           duration: MOTION_DURATION.slow,

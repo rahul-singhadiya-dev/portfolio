@@ -129,9 +129,9 @@ export function ProjectDetailView({
         ) : null}
       </header>
 
-      <section className="mt-16 flex flex-col gap-6" aria-label="Project screenshots">
+      <section className="mt-10 flex flex-col gap-6 sm:mt-16" aria-label="Project screenshots">
         {leadImage ? (
-          <Reveal variant="clip">
+          <Reveal variant="clip" mount>
             <div className="overflow-hidden rounded-[var(--radius-media)] bg-surface">
               <Image
                 src={leadImage.url}
@@ -145,7 +145,7 @@ export function ProjectDetailView({
             </div>
           </Reveal>
         ) : (
-          <Reveal variant="clip">
+          <Reveal variant="clip" mount>
             <div className="flex aspect-[16/10] w-full items-center justify-center rounded-[var(--radius-media)] bg-primary text-on-primary">
               <span className="t-h2">{getInitials(project.title)}</span>
             </div>
