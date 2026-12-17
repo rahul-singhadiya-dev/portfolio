@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">RS logo mark</title>
+  <rect width="64" height="64" rx="14" fill="#0B0C0E"/>
+  <g transform="translate(-1 0)" fill="none" stroke="#F2F3F5" stroke-width="5" stroke-linejoin="round">
+    <path d="M15 47V18H25A7 7 0 0 1 25 32H15M24 32L32 47"/>
+    <path d="M51 22.5C49.5 19.5 46.5 18 44 18C40 18 37.5 20.5 37.5 24C37.5 28 41 29.5 44.5 32C48 34.5 51 36 51 40C51 43.5 48 46 44 46C40.5 46 38 44.5 36.5 41.5"/>
+  </g>
+</svg>

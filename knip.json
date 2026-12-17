@@ -2,10 +2,10 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "ignoreExportsUsedInFile": true,
   "ignore": [
-    "components/ui/**",
-    "app/(admin)/_components/panel-error.tsx",
-    "app/(admin)/_components/admin-shell/session-banner.tsx",
-    "lib/motion.ts"
+    "src/components/ui/**",
+    "src/app/(admin)/_components/panel-error.tsx",
+    "src/app/(admin)/_components/admin-shell/session-banner.tsx",
+    "src/lib/motion.ts"
   ],
   "ignoreDependencies": [
     "@neondatabase/serverless",
