@@ -35,7 +35,7 @@ export function HeroSection({
       className="bg-background pt-12 pb-16 sm:pt-20 sm:pb-24"
     >
       <div className="mx-auto grid max-w-[768px] grid-cols-1 gap-8 px-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:gap-12 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start gap-6">
+        <div className="flex min-w-0 flex-col items-start gap-6">
           <HeroPhoto
             photoUrl={profile.photoUrl}
             fullName={profile.fullName}
