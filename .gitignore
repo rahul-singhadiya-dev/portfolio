@@ -1,4 +1,4 @@
-# Dependencies
+# dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -8,45 +8,41 @@
 !.yarn/releases
 !.yarn/versions
 
-# Testing
+# testing
 /coverage
-/playwright-report
-/test-results
 
-# Next.js
+# next.js
 /.next/
 /out/
 
-# Production
+# production
 /build
 
-# Misc
+# misc
 .DS_Store
 *.pem
 
-# Debug logs
+# debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# Environment variables
+# env files
 .env
-.env.*
+.env.local
+.env*.local
 !.env.example
 
-# Vercel
+# vercel
 .vercel
 
-# TypeScript
+# typescript
 *.tsbuildinfo
 next-env.d.ts
 
-# Editor / OS
-.vscode/*
-!.vscode/extensions.json
-.idea
-Thumbs.db
+# prisma generated
+/src/generated/prisma
 
 # Local project docs
 /Project-docs/

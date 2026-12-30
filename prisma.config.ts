@@ -1,9 +1,7 @@
-import fs from "node:fs";
+import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
-if (fs.existsSync(".env")) {
-  process.loadEnvFile(".env");
-}
+const databaseUrl = process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -12,6 +10,6 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
+    url: databaseUrl,
   },
 });

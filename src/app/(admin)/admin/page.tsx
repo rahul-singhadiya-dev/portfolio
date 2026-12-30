@@ -1,24 +1,22 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { buildPageMetadata } from "@/lib/metadata";
-import { AdminShell } from "@/app/(admin)/_components/admin-shell/admin-shell";
-import { PanelSkeleton } from "@/app/(admin)/_components/panel-skeleton";
-import { AdminDashboardContent } from "@/app/(admin)/admin/_components/admin-dashboard-content";
+import { getAdminMissingContent } from "@/lib/data/uncached/overview/missing-content";
+import { AdminOverviewSection } from "@/sections/admin-overview/admin-overview-section/admin-overview-section";
+import { AdminOverviewSectionSkeleton } from "@/sections/admin-overview/admin-overview-section/admin-overview-section-skeleton";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Admin | RS",
-  description:
-    "Edit the profile, about page, projects, skills, and social links of the RS portfolio.",
-  canonical: "/admin",
-  noIndex: true,
-});
+export const metadata: Metadata = {
+  title: "Overview",
+};
 
-export default function AdminDashboardPage() {
+async function OverviewContent() {
+  const missingItems = await getAdminMissingContent();
+  return <AdminOverviewSection missingItems={missingItems} />;
+}
+
+export default function AdminOverviewPage() {
   return (
-    <AdminShell showSettingsLink>
-      <Suspense fallback={<PanelSkeleton rows={5} />}>
-        <AdminDashboardContent />
-      </Suspense>
-    </AdminShell>
+    <Suspense fallback={<AdminOverviewSectionSkeleton />}>
+      <OverviewContent />
+    </Suspense>
   );
 }

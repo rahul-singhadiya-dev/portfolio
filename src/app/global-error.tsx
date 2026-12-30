@@ -1,8 +1,5 @@
 "use client";
 
-import { ErrorState } from "@/components/error-state";
-import { RSMonogram } from "@/components/rs-monogram";
-
 export default function GlobalError({
   reset,
 }: {
@@ -11,13 +8,45 @@ export default function GlobalError({
 }) {
   return (
     <html lang="en">
-      <body>
-        <main className="mx-auto flex min-h-dvh w-full max-w-[760px] flex-col px-6 py-8 sm:px-8">
-          <RSMonogram size="sm" href="/" />
-          <div className="my-auto py-16">
-            <ErrorState variant="server-error" onAction={reset} />
-          </div>
-        </main>
+      <body
+        style={{
+          margin: 0,
+          minHeight: "100dvh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "24px",
+          padding: "24px",
+          textAlign: "center",
+          fontFamily: "system-ui, -apple-system, Segoe UI, Arial, sans-serif",
+          backgroundColor: "#FFFFFF",
+          color: "#0A0A0A",
+        }}
+      >
+        <h1 style={{ margin: 0, fontSize: "31px", fontWeight: 700 }}>
+          Something broke on this page.
+        </h1>
+        <p style={{ margin: 0, fontSize: "16px", color: "#525252" }}>
+          Try loading it again.
+        </p>
+        <button
+          type="button"
+          onClick={reset}
+          style={{
+            minHeight: "44px",
+            padding: "0 24px",
+            borderRadius: "9999px",
+            border: "none",
+            backgroundColor: "#0A0A0A",
+            color: "#FFFFFF",
+            fontSize: "15px",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Try again
+        </button>
       </body>
     </html>
   );

@@ -1,16 +1,18 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const origin =
-    process.env.BETTER_AUTH_URL?.replace(/\/$/, "") ??
-    "https://rahulsinghadiya.dev";
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  ).replace(/\/$/, "");
 
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: "/admin",
-    },
-    sitemap: `${origin}/sitemap.xml`,
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: ["/api/"],
+      },
+    ],
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

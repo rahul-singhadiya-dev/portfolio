@@ -1,458 +1,431 @@
-import fs from "node:fs";
-import { v2 as cloudinary } from "cloudinary";
-import sharp from "sharp";
-import {
-  LinkProofStatus,
-  PrismaClient,
-  PublishStatus,
-  SocialPlatform,
-} from "@prisma/client";
+import "dotenv/config";
+import bcrypt from "bcryptjs";
 import { PrismaNeon } from "@prisma/adapter-neon";
-import { ensureDefaultAdminUser } from "../src/lib/admin-bootstrap";
+import {
+  AvailabilityStatus,
+  PrismaClient,
+  SocialPlatform,
+  UserRole,
+} from "../src/generated/prisma/client";
+import { SITE_DEFAULTS } from "../src/config/site-defaults";
 
-if (fs.existsSync(".env")) {
-  process.loadEnvFile(".env");
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  throw new Error("DATABASE_URL is required to run the seed script.");
 }
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("DATABASE_URL is required to run prisma/seed.ts");
-}
-
-const adapter = new PrismaNeon({ connectionString });
+const adapter = new PrismaNeon({ connectionString: DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
-async function main() {
-  await prisma.profile.upsert({
-    where: { id: "singleton" },
-    update: {},
-    create: {
-      id: "singleton",
-      name: "Rahul Singhadiya",
-      role: "Full-Stack Developer",
-      description:
-        "Fresh BCA graduate who builds full-stack web apps: clean APIs, fast pages, and cloud deployments I can show you.",
+const DEVELOPER_ROLES = [
+  {
+    name: "Full-Stack Developer",
+    slug: "full-stack-developer",
+    summary: "End-to-end web applications with Next.js, React, TypeScript, and PostgreSQL.",
+    sortOrder: 0,
+  },
+  {
+    name: "Backend Engineer",
+    slug: "backend-engineer",
+    summary: "Relational schemas, validation pipelines, authentication, and server-side services.",
+    sortOrder: 1,
+  },
+  {
+    name: "API Developer",
+    slug: "api-developer",
+    summary: "Contract-first REST APIs with consistent error shapes, rate limits, and tests.",
+    sortOrder: 2,
+  },
+  {
+    name: "Cloud & DevOps",
+    slug: "cloud-and-devops",
+    summary: "Managed deployments, environment hygiene, CI checks, and serverless databases.",
+    sortOrder: 3,
+  },
+  {
+    name: "Data Science",
+    slug: "data-science",
+    summary: "Python notebooks, exploratory data analysis, and clean data pipelines.",
+    sortOrder: 4,
+  },
+] as const;
+
+const SKILLS = [
+  { name: "TypeScript", iconKey: "code", sortOrder: 0, roles: ["full-stack-developer", "backend-engineer", "api-developer"] },
+  { name: "Next.js", iconKey: "layers", sortOrder: 1, roles: ["full-stack-developer", "cloud-and-devops"] },
+  { name: "React", iconKey: "atom", sortOrder: 2, roles: ["full-stack-developer"] },
+  { name: "Node.js", iconKey: "server", sortOrder: 3, roles: ["backend-engineer", "api-developer", "full-stack-developer"] },
+  { name: "PostgreSQL", iconKey: "database", sortOrder: 4, roles: ["backend-engineer", "full-stack-developer", "data-science"] },
+  { name: "Prisma", iconKey: "database", sortOrder: 5, roles: ["backend-engineer", "full-stack-developer"] },
+  { name: "REST APIs", iconKey: "plug", sortOrder: 6, roles: ["api-developer", "backend-engineer"] },
+  { name: "Zod", iconKey: "shield", sortOrder: 7, roles: ["api-developer", "backend-engineer", "full-stack-developer"] },
+  { name: "Docker", iconKey: "box", sortOrder: 8, roles: ["cloud-and-devops", "backend-engineer"] },
+  { name: "GitHub Actions", iconKey: "git-branch", sortOrder: 9, roles: ["cloud-and-devops"] },
+  { name: "Python", iconKey: "terminal", sortOrder: 10, roles: ["data-science", "backend-engineer"] },
+  { name: "Pandas", iconKey: "bar-chart", sortOrder: 11, roles: ["data-science"] },
+] as const;
+
+const SEED_PROJECTS = [
+  {
+    slug: "singhadiya-dev-portfolio",
+    title: "Singhadiya.dev",
+    tagline: "Role-lens portfolio built with Next.js 16, Neon PostgreSQL, and Prisma.",
+    summary:
+      "A monochrome developer portfolio where recruiters pick a role once and see the skills and projects that back it up.",
+    problem:
+      "Recruiters screening fresher candidates see a list of role claims without knowing which skills belong to which project.",
+    solution:
+      "Built a database-backed portfolio with a shared role lens across the hero, skills list, and project grid, plus shareable filtered URLs.",
+    challenges:
+      "Designing ISR caching with tag invalidation in Next.js 16 while keeping the admin edits immediately visible.",
+    repoUrl: "https://github.com/example/singhadiya-dev",
+    demoUrl: "https://singhadiya.dev",
+    isFeatured: true,
+    isPublished: true,
+    sortOrder: 0,
+    completedOn: new Date("2026-12-20"),
+    roles: ["full-stack-developer", "backend-engineer", "api-developer", "cloud-and-devops"],
+    skills: ["TypeScript", "Next.js", "React", "PostgreSQL", "Prisma", "Zod"],
+  },
+  {
+    slug: "campus-notes-api",
+    title: "Campus Notes API",
+    tagline: "REST API for organizing BCA semester notes with role-based moderation.",
+    summary:
+      "A structured backend service for uploading metadata, tagging subjects, and searching lecture notes with validated query filters.",
+    problem:
+      "Students shared study PDFs inside noisy chat threads where older subjects were hard to find before exams.",
+    solution:
+      "Created a REST API with PostgreSQL indexing, Zod request validation, database-backed rate limiting, and consistent error responses.",
+    challenges:
+      "Keeping pagination deterministic with cursor tiebreakers while filtering across multiple subject tags.",
+    repoUrl: "https://github.com/example/campus-notes-api",
+    demoUrl: null,
+    isFeatured: true,
+    isPublished: true,
+    sortOrder: 1,
+    completedOn: new Date("2026-10-15"),
+    roles: ["backend-engineer", "api-developer", "cloud-and-devops"],
+    skills: ["Node.js", "TypeScript", "PostgreSQL", "REST APIs", "Zod", "Docker"],
+  },
+  {
+    slug: "job-listing-trends",
+    title: "Entry-Level Dev Job Trends",
+    tagline: "Exploratory analysis of skill demand across fresher developer listings.",
+    summary:
+      "Cleaned and analyzed publicly shared job descriptions to compare required skills across web, backend, and data roles.",
+    problem:
+      "Fresher developers often study popular tools without knowing which skills appear together in real entry-level postings.",
+    solution:
+      "Built a reproducible Python cleaning pipeline and grouped postings into role clusters to surface recurring stack pairs.",
+    challenges:
+      "Normalizing inconsistent skill names and separating mandatory requirements from optional nice-to-haves.",
+    repoUrl: "https://github.com/example/job-listing-trends",
+    demoUrl: null,
+    isFeatured: true,
+    isPublished: true,
+    sortOrder: 2,
+    completedOn: new Date("2026-08-22"),
+    roles: ["data-science", "backend-engineer"],
+    skills: ["Python", "Pandas", "PostgreSQL"],
+  },
+] as const;
+
+const SOCIAL_LINKS = [
+  { platform: SocialPlatform.GITHUB, label: "GitHub", url: "https://github.com/example", sortOrder: 0 },
+  { platform: SocialPlatform.LINKEDIN, label: "LinkedIn", url: "https://linkedin.com/in/example", sortOrder: 1 },
+  { platform: SocialPlatform.X, label: "X", url: "https://x.com/example", sortOrder: 2 },
+] as const;
+
+const EDUCATION_ENTRIES = [
+  {
+    institution: "University (Update in Admin)",
+    qualification: "Bachelor of Computer Applications (BCA)",
+    startYear: 2023,
+    endYear: 2026,
+    description: "Focused on web development, database management, data structures, and backend engineering.",
+    sortOrder: 0,
+  },
+] as const;
+
+const TIMELINE_ENTRIES = [
+  {
+    title: "Shipped Singhadiya.dev",
+    description: "Built a role-lens portfolio backed by Next.js 16, Neon PostgreSQL, and Prisma.",
+    happenedOn: new Date("2026-12-20"),
+    projectSlug: "singhadiya-dev-portfolio",
+    sortOrder: 0,
+  },
+  {
+    title: "Built Campus Notes API",
+    description: "Designed a validated REST API with PostgreSQL indexing and rate limiting.",
+    happenedOn: new Date("2026-10-15"),
+    projectSlug: "campus-notes-api",
+    sortOrder: 1,
+  },
+  {
+    title: "Completed Job Listing Trends analysis",
+    description: "Cleaned and grouped entry-level developer listings with Python and Pandas.",
+    happenedOn: new Date("2026-08-22"),
+    projectSlug: "job-listing-trends",
+    sortOrder: 2,
+  },
+] as const;
+
+async function seedProfile(): Promise<void> {
+  const existing = await prisma.profile.findFirst();
+  if (existing) {
+    return;
+  }
+
+  await prisma.profile.create({
+    data: {
+      fullName: "Rahul Singhadiya",
       location: "India",
+      email: "rahul@example.com",
       pronouns: "he/him",
-      typingPhrases: [
+      description:
+        "Fresher BCA developer building full-stack web apps, REST APIs, and cloud services. Pick a role to see the work behind it.",
+      cyclingPhrases: [
         "BUILDING WEB PLATFORMS",
         "REST APIS",
         "CLOUD SERVICES",
         "MEDIA APPS",
       ],
-      availabilityEnabled: true,
-      availabilityText: "Open to work",
+      availability: AvailabilityStatus.OPEN_TO_WORK,
+      availabilityLabel: "Open to work",
     },
   });
+}
 
-  await prisma.about.upsert({
-    where: { id: "singleton" },
-    update: {},
-    create: {
-      id: "singleton",
-      bio: [
-        "I'm Rahul Singhadiya, a full-stack developer. I recently finished my Bachelor of Computer Applications (BCA), and I build web apps from the database to the interface.",
-        "I like clear code, small features that work, and shipping projects people can open and use.",
-      ].join("\n\n"),
-    },
-  });
+async function seedDeveloperRoles(): Promise<Map<string, string>> {
+  const roleIdBySlug = new Map<string, string>();
+  for (const role of DEVELOPER_ROLES) {
+    const saved = await prisma.developerRole.upsert({
+      where: { slug: role.slug },
+      update: {
+        name: role.name,
+        summary: role.summary,
+        sortOrder: role.sortOrder,
+      },
+      create: {
+        name: role.name,
+        slug: role.slug,
+        summary: role.summary,
+        sortOrder: role.sortOrder,
+        isVisible: true,
+      },
+    });
+    roleIdBySlug.set(saved.slug, saved.id);
+  }
+  return roleIdBySlug;
+}
 
-  const defaultCategories = [
-    { slug: "FULL_STACK", label: "Full-Stack", sortOrder: 0 },
-    { slug: "FRONTEND", label: "Frontend", sortOrder: 1 },
-    { slug: "BACKEND", label: "Backend", sortOrder: 2 },
-    { slug: "CLOUD", label: "Cloud", sortOrder: 3 },
-  ];
+async function seedSkills(roleIdBySlug: Map<string, string>): Promise<Map<string, string>> {
+  const skillIdByName = new Map<string, string>();
+  for (const skill of SKILLS) {
+    const roleConnections = skill.roles
+      .map((slug) => roleIdBySlug.get(slug))
+      .filter((id): id is string => Boolean(id))
+      .map((id) => ({ id }));
 
-  for (const cat of defaultCategories) {
-    await prisma.projectCategory.upsert({
-      where: { slug: cat.slug },
-      update: {},
-      create: cat,
+    const saved = await prisma.skill.upsert({
+      where: { name: skill.name },
+      update: {
+        iconKey: skill.iconKey,
+        sortOrder: skill.sortOrder,
+        developerRoles: { set: roleConnections },
+      },
+      create: {
+        name: skill.name,
+        iconKey: skill.iconKey,
+        sortOrder: skill.sortOrder,
+        isVisible: true,
+        developerRoles: { connect: roleConnections },
+      },
+    });
+    skillIdByName.set(saved.name, saved.id);
+  }
+  return skillIdByName;
+}
+
+async function seedProjects(
+  roleIdBySlug: Map<string, string>,
+  skillIdByName: Map<string, string>,
+): Promise<void> {
+  for (const project of SEED_PROJECTS) {
+    const roleConnections = project.roles
+      .map((slug) => roleIdBySlug.get(slug))
+      .filter((id): id is string => Boolean(id))
+      .map((id) => ({ id }));
+
+    const skillConnections = project.skills
+      .map((name) => skillIdByName.get(name))
+      .filter((id): id is string => Boolean(id))
+      .map((id) => ({ id }));
+
+    await prisma.project.upsert({
+      where: { slug: project.slug },
+      update: {
+        title: project.title,
+        tagline: project.tagline,
+        summary: project.summary,
+        problem: project.problem,
+        solution: project.solution,
+        challenges: project.challenges,
+        repoUrl: project.repoUrl,
+        demoUrl: project.demoUrl,
+        isFeatured: project.isFeatured,
+        isPublished: project.isPublished,
+        sortOrder: project.sortOrder,
+        completedOn: project.completedOn,
+        developerRoles: { set: roleConnections },
+        skills: { set: skillConnections },
+      },
+      create: {
+        title: project.title,
+        slug: project.slug,
+        tagline: project.tagline,
+        summary: project.summary,
+        problem: project.problem,
+        solution: project.solution,
+        challenges: project.challenges,
+        repoUrl: project.repoUrl,
+        demoUrl: project.demoUrl,
+        isFeatured: project.isFeatured,
+        isPublished: project.isPublished,
+        sortOrder: project.sortOrder,
+        completedOn: project.completedOn,
+        developerRoles: { connect: roleConnections },
+        skills: { connect: skillConnections },
+      },
     });
   }
+}
 
-  const existingLinks = await prisma.socialLink.findMany({
-    where: { deletedAt: null },
-    select: { platform: true },
-  });
-  const existingPlatforms = new Set(existingLinks.map((l) => l.platform));
-
-  const defaultLinks: Array<{
-    platform: SocialPlatform;
-    url: string;
-    handle: string;
-    sortOrder: number;
-  }> = [
-    {
-      platform: SocialPlatform.EMAIL,
-      url: "rahul@rahulsinghadiya.dev",
-      handle: "rahul@rahulsinghadiya.dev",
-      sortOrder: 0,
-    },
-    {
-      platform: SocialPlatform.GITHUB,
-      url: "https://github.com/rahulsinghadiya",
-      handle: "@rahulsinghadiya",
-      sortOrder: 1,
-    },
-    {
-      platform: SocialPlatform.LINKEDIN,
-      url: "https://linkedin.com/in/rahulsinghadiya",
-      handle: "in/rahulsinghadiya",
-      sortOrder: 2,
-    },
-    {
-      platform: SocialPlatform.X,
-      url: "https://x.com/rahulsinghadiya",
-      handle: "@rahulsinghadiya",
-      sortOrder: 3,
-    },
-  ];
-
-  for (const link of defaultLinks) {
-    if (!existingPlatforms.has(link.platform)) {
-      await prisma.socialLink.create({
-        data: {
-          ...link,
-          status: PublishStatus.PUBLISHED,
-        },
-      });
-    }
+async function seedSocialLinks(): Promise<void> {
+  const existingCount = await prisma.socialLink.count();
+  if (existingCount > 0) {
+    return;
   }
 
-  await seedDummyTimeline();
-  await seedDummySkills();
-  await seedDummyMediaAndProjects();
-  await ensureDefaultAdminUser(prisma);
-}
-
-function initCloudinary(): boolean {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-  if (!cloudName || !apiKey || !apiSecret) {
-    console.warn("Cloudinary env vars not set; skipping dummy image uploads.");
-    return false;
-  }
-  cloudinary.config({
-    cloud_name: cloudName,
-    api_key: apiKey,
-    api_secret: apiSecret,
-    secure: true,
-  });
-  return true;
-}
-
-async function uploadSvgImage(
-  svg: string,
-  folder: string,
-  publicId: string,
-): Promise<{ url: string; publicId: string; width: number; height: number }> {
-  const pngBuffer = await sharp(Buffer.from(svg)).png().toBuffer();
-  const dataUri = `data:image/png;base64,${pngBuffer.toString("base64")}`;
-  const result = await cloudinary.uploader.upload(dataUri, {
-    folder,
-    public_id: publicId,
-    overwrite: true,
-    resource_type: "image",
-  });
-  return {
-    url: result.secure_url,
-    publicId: result.public_id,
-    width: result.width,
-    height: result.height,
-  };
-}
-
-function makeAvatarSvg(): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640">
-  <defs>
-    <radialGradient id="g" cx="35%" cy="30%" r="75%">
-      <stop offset="0%" stop-color="#252932"/>
-      <stop offset="100%" stop-color="#0B0C0E"/>
-    </radialGradient>
-  </defs>
-  <rect width="640" height="640" fill="url(#g)"/>
-  <circle cx="320" cy="245" r="105" fill="#F2F3F5" fill-opacity="0.14"/>
-  <path d="M150 560C165 435 235 385 320 385C405 385 475 435 490 560" fill="#F2F3F5" fill-opacity="0.14"/>
-  <text x="320" y="348" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="136" letter-spacing="-6" fill="#F2F3F5">RS</text>
-</svg>`;
-}
-
-function makeAboutSvg(): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1100" viewBox="0 0 880 1100">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#15171B"/>
-      <stop offset="100%" stop-color="#0B0C0E"/>
-    </linearGradient>
-  </defs>
-  <rect width="880" height="1100" fill="url(#bg)"/>
-  <rect x="64" y="64" width="752" height="972" rx="32" fill="none" stroke="#F2F3F5" stroke-opacity="0.12" stroke-width="2"/>
-  <circle cx="440" cy="400" r="140" fill="#F2F3F5" fill-opacity="0.1"/>
-  <path d="M220 820C240 650 330 580 440 580C550 580 640 650 660 820" fill="#F2F3F5" fill-opacity="0.1"/>
-  <circle cx="140" cy="140" r="10" fill="#3ED68E"/>
-  <text x="168" y="147" font-family="monospace" font-size="22" fill="#A7ACB6">FULL-STACK DEVELOPER</text>
-  <text x="440" y="950" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="38" fill="#F2F3F5">Rahul Singhadiya</text>
-</svg>`;
-}
-
-function makeProjectSvg(
-  title: string,
-  subtitle: string,
-  accent: string,
-): string {
-  const safeTitle = title.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  const safeSub = subtitle.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
-  <defs>
-    <linearGradient id="pbg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#15171B"/>
-      <stop offset="100%" stop-color="#0B0C0E"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="750" fill="url(#pbg)"/>
-  <g opacity="0.12" stroke="#F2F3F5" stroke-width="1">
-    <line x1="0" y1="150" x2="1200" y2="150"/>
-    <line x1="0" y1="300" x2="1200" y2="300"/>
-    <line x1="0" y1="450" x2="1200" y2="450"/>
-    <line x1="0" y1="600" x2="1200" y2="600"/>
-    <line x1="240" y1="0" x2="240" y2="750"/>
-    <line x1="480" y1="0" x2="480" y2="750"/>
-    <line x1="720" y1="0" x2="720" y2="750"/>
-    <line x1="960" y1="0" x2="960" y2="750"/>
-  </g>
-  <rect x="88" y="96" width="1024" height="558" rx="24" fill="#1B1E24" stroke="#F2F3F5" stroke-opacity="0.14" stroke-width="2"/>
-  <circle cx="132" cy="140" r="9" fill="#FF8077"/>
-  <circle cx="162" cy="140" r="9" fill="#F2B84B"/>
-  <circle cx="192" cy="140" r="9" fill="#3ED68E"/>
-  <rect x="132" y="210" width="140" height="32" rx="16" fill="${accent}" fill-opacity="0.22"/>
-  <text x="202" y="232" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="${accent}">PREVIEW</text>
-  <text x="132" y="320" font-family="sans-serif" font-weight="800" font-size="56" fill="#F2F3F5">${safeTitle}</text>
-  <text x="132" y="378" font-family="sans-serif" font-size="26" fill="#A7ACB6">${safeSub}</text>
-  <rect x="132" y="450" width="440" height="120" rx="16" fill="#0B0C0E" stroke="#F2F3F5" stroke-opacity="0.1"/>
-  <rect x="600" y="450" width="440" height="120" rx="16" fill="#0B0C0E" stroke="#F2F3F5" stroke-opacity="0.1"/>
-  <rect x="164" y="486" width="180" height="14" rx="7" fill="${accent}" fill-opacity="0.7"/>
-  <rect x="164" y="518" width="290" height="12" rx="6" fill="#F2F3F5" fill-opacity="0.2"/>
-  <rect x="632" y="486" width="140" height="14" rx="7" fill="#F2F3F5" fill-opacity="0.5"/>
-  <rect x="632" y="518" width="320" height="12" rx="6" fill="#F2F3F5" fill-opacity="0.2"/>
-</svg>`;
-}
-
-async function seedDummyTimeline() {
-  const count = await prisma.timelineItem.count({
-    where: { deletedAt: null },
-  });
-  if (count > 0) return;
-
-  const items = [
-    {
-      period: "2023 — 2026",
-      title: "Bachelor of Computer Applications (BCA)",
-      detail:
-        "Focused on data structures, relational databases, web architecture, and cloud computing.",
-      sortOrder: 0,
-    },
-    {
-      period: "2025",
-      title: "Full-Stack Web Projects & REST APIs",
-      detail:
-        "Built production-ready Next.js, PostgreSQL, and Node.js applications with authentication and media pipelines.",
-      sortOrder: 1,
-    },
-    {
-      period: "2026",
-      title: "Open to Full-Stack Developer Roles",
-      detail:
-        "Shipping clean interfaces, typed backends, and reliable cloud deployments.",
-      sortOrder: 2,
-    },
-  ];
-
-  await prisma.timelineItem.createMany({ data: items });
-}
-
-async function seedDummySkills() {
-  const count = await prisma.skill.count({
-    where: { deletedAt: null },
-  });
-  if (count > 0) return;
-
-  const skills = [
-    "TypeScript",
-    "Next.js",
-    "React",
-    "Node.js",
-    "PostgreSQL",
-    "Prisma",
-    "Tailwind CSS",
-    "REST APIs",
-    "Docker",
-    "Cloudinary",
-  ];
-
-  await prisma.skill.createMany({
-    data: skills.map((name, sortOrder) => ({
-      name,
-      sortOrder,
-      status: PublishStatus.PUBLISHED,
+  await prisma.socialLink.createMany({
+    data: SOCIAL_LINKS.map((link) => ({
+      platform: link.platform,
+      label: link.label,
+      url: link.url,
+      sortOrder: link.sortOrder,
+      isVisible: true,
     })),
   });
 }
 
-async function seedDummyMediaAndProjects() {
-  const hasCloudinary = initCloudinary();
-  if (!hasCloudinary) return;
-
-  const profile = await prisma.profile.findUnique({
-    where: { id: "singleton" },
-    select: { photoUrl: true },
-  });
-
-  if (profile && !profile.photoUrl) {
-    const avatar = await uploadSvgImage(
-      makeAvatarSvg(),
-      "rs-portfolio/avatar",
-      "seed-avatar",
-    );
-    await prisma.profile.update({
-      where: { id: "singleton" },
-      data: {
-        photoUrl: avatar.url,
-        photoPublicId: avatar.publicId,
-        photoAlt: "Rahul Singhadiya portrait",
-      },
-    });
+async function seedResume(): Promise<void> {
+  const existing = await prisma.resume.findFirst();
+  if (existing) {
+    return;
   }
 
-  const about = await prisma.about.findUnique({
-    where: { id: "singleton" },
-    select: { photoUrl: true },
+  await prisma.resume.create({
+    data: {
+      url: "https://res.cloudinary.com/example/raw/upload/singhadiya-dev/resume/rahul-singhadiya-resume.pdf",
+      publicId: "singhadiya-dev/resume/rahul-singhadiya-resume",
+      fileName: "Rahul-Singhadiya-Resume.pdf",
+    },
   });
+}
 
-  if (about && !about.photoUrl) {
-    const aboutImg = await uploadSvgImage(
-      makeAboutSvg(),
-      "rs-portfolio/about",
-      "seed-about",
-    );
-    await prisma.about.update({
-      where: { id: "singleton" },
-      data: {
-        photoUrl: aboutImg.url,
-        photoPublicId: aboutImg.publicId,
-        photoAlt: "Rahul Singhadiya developer workspace",
-      },
-    });
-  }
-
-  const projectCount = await prisma.project.count({
-    where: { deletedAt: null },
-  });
-  if (projectCount > 0) return;
-
-  const dummyProjects = [
-    {
-      slug: "pulseboard-analytics",
-      title: "PulseBoard Analytics",
-      tagline: "Real-time API latency & uptime monitor for web services",
-      summary:
-        "A full-stack observability dashboard built with Next.js, PostgreSQL, and background health workers. Tracks p95 latency, regional uptime checks, and webhook incident alerts.",
-      category: "FULL_STACK",
-      liveUrl: "https://example.com/pulseboard",
-      githubUrl: "https://github.com/rahulsinghadiya/pulseboard",
-      stack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Tailwind CSS"],
-      featured: true,
-      sortOrder: 0,
-      accent: "#3ED68E",
-    },
-    {
-      slug: "snapvault-media-cdn",
-      title: "SnapVault Media Pipeline",
-      tagline: "Signed direct-to-cloud image optimization and asset gallery",
-      summary:
-        "Serverless media upload pipeline using signed Cloudinary requests, responsive WebP delivery, and role-based album management with instant cache invalidation.",
-      category: "CLOUD",
-      liveUrl: "https://example.com/snapvault",
-      githubUrl: "https://github.com/rahulsinghadiya/snapvault",
-      stack: ["Node.js", "Cloudinary", "Next.js", "Neon", "Docker"],
-      featured: true,
-      sortOrder: 1,
-      accent: "#F2B84B",
-    },
-    {
-      slug: "ledgerflow-rest-api",
-      title: "LedgerFlow REST API",
-      tagline: "Idempotent invoicing & webhook-driven payment service",
-      summary:
-        "Typed REST API designed for multi-tenant billing workflows with rate limiting, idempotency keys, OpenAPI validation, and automated integration tests.",
-      category: "BACKEND",
-      liveUrl: null,
-      githubUrl: "https://github.com/rahulsinghadiya/ledgerflow",
-      stack: ["TypeScript", "Node.js", "PostgreSQL", "Zod", "Vitest"],
-      featured: true,
-      sortOrder: 2,
-      accent: "#60A5FA",
-    },
-    {
-      slug: "monotype-ui-kit",
-      title: "Monotype UI System",
-      tagline: "Accessible monochrome component primitives & motion presets",
-      summary:
-        "A lightweight React and Tailwind v4 UI library featuring keyboard-navigable dialogs, reduced-motion reveal primitives, and light/dark theme tokens.",
-      category: "FRONTEND",
-      liveUrl: "https://example.com/monotype",
-      githubUrl: "https://github.com/rahulsinghadiya/monotype-ui",
-      stack: ["React", "TypeScript", "Tailwind CSS", "Radix UI", "Motion"],
-      featured: false,
-      sortOrder: 3,
-      accent: "#F2F3F5",
-    },
-  ];
-
-  for (const proj of dummyProjects) {
-    const uploaded = await uploadSvgImage(
-      makeProjectSvg(proj.title, proj.tagline, proj.accent),
-      "rs-portfolio/projects",
-      `seed-${proj.slug}`,
-    );
-
-    await prisma.project.create({
-      data: {
-        slug: proj.slug,
-        title: proj.title,
-        tagline: proj.tagline,
-        summary: proj.summary,
-        category: proj.category,
-        liveUrl: proj.liveUrl,
-        githubUrl: proj.githubUrl,
-        stack: proj.stack,
-        featured: proj.featured,
-        sortOrder: proj.sortOrder,
-        status: PublishStatus.PUBLISHED,
-        proofStatus: proj.liveUrl
-          ? LinkProofStatus.LIVE
-          : LinkProofStatus.UNCHECKED,
-        images: {
-          create: {
-            url: uploaded.url,
-            publicId: uploaded.publicId,
-            alt: `${proj.title} preview`,
-            width: uploaded.width,
-            height: uploaded.height,
-            sortOrder: 0,
-          },
-        },
-      },
+async function seedSiteContent(): Promise<void> {
+  for (const [key, value] of Object.entries(SITE_DEFAULTS)) {
+    await prisma.siteContent.upsert({
+      where: { key },
+      update: {},
+      create: { key, value },
     });
   }
 }
 
+async function seedEducation(): Promise<void> {
+  const existingCount = await prisma.education.count();
+  if (existingCount > 0) {
+    return;
+  }
+
+  await prisma.education.createMany({
+    data: EDUCATION_ENTRIES.map((entry) => ({
+      institution: entry.institution,
+      qualification: entry.qualification,
+      startYear: entry.startYear,
+      endYear: entry.endYear,
+      description: entry.description,
+      sortOrder: entry.sortOrder,
+    })),
+  });
+}
+
+async function seedTimeline(): Promise<void> {
+  const existingCount = await prisma.timelineEntry.count();
+  if (existingCount > 0) {
+    return;
+  }
+
+  const projects = await prisma.project.findMany({
+    select: { id: true, slug: true },
+  });
+  const projectIdBySlug = new Map(projects.map((p) => [p.slug, p.id]));
+
+  await prisma.timelineEntry.createMany({
+    data: TIMELINE_ENTRIES.map((entry) => ({
+      title: entry.title,
+      description: entry.description,
+      happenedOn: entry.happenedOn,
+      projectId: entry.projectSlug ? (projectIdBySlug.get(entry.projectSlug) ?? null) : null,
+      sortOrder: entry.sortOrder,
+    })),
+  });
+}
+
+async function seedAdminUser(): Promise<void> {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const initialPassword = process.env.ADMIN_INITIAL_PASSWORD;
+  if (!email || !initialPassword) {
+    console.info("Skipping Admin user seed (ADMIN_EMAIL or ADMIN_INITIAL_PASSWORD not set).");
+    return;
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(initialPassword, 12);
+  await prisma.user.create({
+    data: {
+      email,
+      passwordHash,
+      role: UserRole.ADMIN,
+    },
+  });
+}
+
+async function main(): Promise<void> {
+  await seedAdminUser();
+  await seedProfile();
+  const roleIdBySlug = await seedDeveloperRoles();
+  const skillIdByName = await seedSkills(roleIdBySlug);
+  await seedProjects(roleIdBySlug, skillIdByName);
+  await seedSocialLinks();
+  await seedResume();
+  await seedSiteContent();
+  await seedEducation();
+  await seedTimeline();
+  console.info("Phase 1 & 2 seed completed.");
+}
+
 main()
-  .catch((error) => {
-    console.error({ seedError: error });
-    process.exit(1);
+  .catch((err: unknown) => {
+    console.error("Seed failed:", err);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();

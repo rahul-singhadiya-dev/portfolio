@@ -1,52 +1,45 @@
-import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
-import { LazyMotion, domMax } from "motion/react";
-import { getSiteUrl } from "@/lib/metadata";
-import "./globals.css";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { MotionProvider } from "@/components/providers/motion-provider";
+import { ServiceWorkerRegister } from "@/components/providers/service-worker-register";
+import { StoreProvider } from "@/components/providers/store-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+import { Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import "@/app/globals.css";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["600", "700"],
   variable: "--font-bricolage",
   display: "swap",
 });
 
-const geist = Geist({
+const instrument = Instrument_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-geist",
+  variable: "--font-instrument",
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(getSiteUrl()),
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "Rahul Singhadiya | Full-Stack Developer",
-    template: "%s",
+    default: "Rahul Singhadiya: developer and BCA graduate",
+    template: "%s | Singhadiya.dev",
   },
   description:
-    "Portfolio of Rahul Singhadiya, a full-stack developer building web platforms, REST APIs, and cloud services.",
-  icons: {
-    icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }],
-    shortcut: "/brand/favicon.svg",
-  },
-  openGraph: {
-    type: "website",
-    siteName: "RS — Rahul Singhadiya",
-  },
-  twitter: {
-    card: "summary_large_image",
-  },
+    "See Rahul Singhadiya's projects and skills by developer role, download his resume, and get in touch.",
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k='rs-theme';var s=localStorage.getItem(k);var t=(s==='light'||s==='dark')?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
+  ],
+};
 
 export default function RootLayout({
   children,
@@ -57,13 +50,20 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${bricolage.variable} ${geist.variable} ${geistMono.variable}`}
+      className={`${bricolage.variable} ${instrument.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
-      <body>
-        <LazyMotion features={domMax}>{children}</LazyMotion>
+      <body className="flex min-h-dvh flex-col bg-background font-sans text-text-primary antialiased">
+        <ThemeProvider>
+          <StoreProvider>
+            <MotionProvider>
+              <TooltipProvider>
+                {children}
+                <Sonner />
+                <ServiceWorkerRegister />
+              </TooltipProvider>
+            </MotionProvider>
+          </StoreProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

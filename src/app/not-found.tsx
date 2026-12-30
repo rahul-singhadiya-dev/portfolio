@@ -1,26 +1,36 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { BackLink } from "@/components/back-link";
-import { ErrorState } from "@/components/error-state";
-import { RSMonogram } from "@/components/rs-monogram";
-import { buildPageMetadata } from "@/lib/metadata";
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SkipLink } from "@/components/layout/skip-link";
+import { TopNav } from "@/components/layout/top-nav";
+import { StatusMessage } from "@/components/feedback/status-message";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Page not found | Rahul Singhadiya",
-  description: "This page doesn't exist on Rahul Singhadiya's portfolio.",
-  noIndex: true,
-});
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "The page you asked for isn't available.",
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[760px] flex-col px-6 py-8 sm:px-8">
-      <div className="flex flex-col items-start gap-6">
-        <RSMonogram size="sm" href="/" />
-        <BackLink href="/projects" label="All projects" useTransition={false} />
-      </div>
-
-      <div className="my-auto py-16">
-        <ErrorState variant="not-found" actionHref="/" />
-      </div>
-    </main>
+    <>
+      <SkipLink />
+      <Suspense fallback={<div aria-hidden="true" className="h-14 w-full bg-background sm:h-16" />}>
+        <TopNav />
+      </Suspense>
+      <main id="main-content" className="flex-1 bg-surface">
+        <StatusMessage
+          title="This page isn't here."
+          description="It may have moved or been unpublished."
+          actionLabel="See projects"
+          actionHref="/projects"
+        />
+      </main>
+      <SiteFooter links={[]} />
+      <Suspense fallback={null}>
+        <BottomNav />
+      </Suspense>
+    </>
   );
 }

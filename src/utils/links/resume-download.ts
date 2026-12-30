@@ -1,0 +1,32 @@
+export function sanitizeDownloadFileName(fileName: string): string {
+  const withoutTraversal = fileName.replace(/\.\.+/g, "-");
+  const cleaned = withoutTraversal
+    .replace(/[^a-zA-Z0-9._-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^[.-]+/, "");
+  const base = cleaned || "resume";
+  return base.toLowerCase().endsWith(".pdf") ? base : `${base}.pdf`;
+}
+
+export function buildResumeDownloadUrl(rawUrl: string, fileName: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error("Stored resume URL is invalid.");
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new Error("Stored resume URL must use HTTPS.");
+  }
+
+  const safeName = sanitizeDownloadFileName(fileName);
+  if (parsed.hostname === "res.cloudinary.com" && parsed.pathname.includes("/upload/")) {
+    const attachmentFlag = `fl_attachment:${encodeURIComponent(safeName)}`;
+    if (!parsed.pathname.includes("/fl_attachment")) {
+      parsed.pathname = parsed.pathname.replace("/upload/", `/upload/${attachmentFlag}/`);
+    }
+  }
+
+  return parsed.toString();
+}

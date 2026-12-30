@@ -1,75 +1,119 @@
-import { betterAuth } from "better-auth";
-import { prismaAdapter } from "better-auth/adapters/prisma";
-import { nextCookies } from "better-auth/next-js";
-import { UserRole } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { isAllowlistedOwner } from "@/lib/auth-helpers";
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import GitHub from "next-auth/providers/github";
+import { verifyPassword } from "@/lib/auth/password";
+import { getEnv } from "@/lib/config/env";
+import { prisma } from "@/lib/db/client";
+import { signInSchema } from "@/lib/schemas/auth/sign-in";
 
-export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
-    provider: "postgresql",
-  }),
-  emailAndPassword: {
-    enabled: true,
-    disableSignUp: true,
+const env = getEnv();
+
+export function isAllowedGitHubAdminId(providerAccountId: string | undefined): boolean {
+  const allowedId = env.ADMIN_GITHUB_ID?.trim();
+  if (!allowedId || !providerAccountId) {
+    return false;
+  }
+  return providerAccountId === allowedId;
+}
+
+export const { auth, handlers, signIn, signOut } = NextAuth({
+  secret: env.AUTH_SECRET,
+  trustHost: true,
+  session: {
+    strategy: "jwt",
+    maxAge: 60 * 60 * 24, // 24 hours
   },
-  rateLimit: {
-    enabled: true,
-    storage: "database",
-    customRules: {
-      "/sign-in/email": {
-        window: 300,
-        max: 5,
+  pages: {
+    signIn: "/sign-in",
+    error: "/access-denied",
+  },
+  providers: [
+    ...(env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET
+      ? [
+          GitHub({
+            clientId: env.AUTH_GITHUB_ID,
+            clientSecret: env.AUTH_GITHUB_SECRET,
+          }),
+        ]
+      : []),
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
       },
-    },
-  },
-  socialProviders:
-    process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
-      ? {
-          github: {
-            clientId: process.env.GITHUB_CLIENT_ID,
-            clientSecret: process.env.GITHUB_CLIENT_SECRET,
-          },
+      async authorize(rawCredentials) {
+        const record =
+          rawCredentials && typeof rawCredentials === "object"
+            ? (rawCredentials as Record<string, unknown>)
+            : null;
+        const parsed = signInSchema.safeParse({
+          email: record?.email,
+          password: record?.password,
+        });
+        if (!parsed.success) {
+          return null;
         }
-      : undefined,
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        input: false,
+
+        const user = await prisma.user.findUnique({
+          where: { email: parsed.data.email },
+          select: {
+            id: true,
+            email: true,
+            passwordHash: true,
+            role: true,
+          },
+        });
+
+        const passwordOk = await verifyPassword(
+          parsed.data.password,
+          user?.passwordHash ?? null,
+        );
+        if (!user || !passwordOk || user.role !== "ADMIN") {
+          return null;
+        }
+
+        return {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+        };
       },
+    }),
+  ],
+  callbacks: {
+    async signIn({ account }) {
+      if (account?.provider === "github") {
+        if (!isAllowedGitHubAdminId(account.providerAccountId)) {
+          return "/access-denied";
+        }
+        return true;
+      }
+      return account?.provider === "credentials";
+    },
+    async jwt({ token, user, account }) {
+      if (user && user.id) {
+        token.id = user.id;
+        token.role = "ADMIN";
+      } else if (account?.provider === "github" && isAllowedGitHubAdminId(account.providerAccountId)) {
+        const admin = await prisma.user.findFirst({
+          where: { role: "ADMIN" },
+          select: { id: true, email: true, role: true },
+        });
+        if (admin) {
+          token.id = admin.id;
+          token.email = admin.email;
+          token.role = admin.role;
+        }
+      }
+      return token;
+    },
+    session({ session, token }) {
+      if (token.id && token.role === "ADMIN") {
+        session.user.id = token.id;
+        session.user.email = typeof token.email === "string" ? token.email : session.user.email;
+        session.user.role = token.role;
+      }
+      return session;
     },
   },
-  databaseHooks: {
-    user: {
-      create: {
-        before: async (user) => {
-          const isOwner = isAllowlistedOwner({ email: user.email });
-          return {
-            data: {
-              ...user,
-              role: isOwner ? UserRole.ADMIN : null,
-            },
-          };
-        },
-      },
-    },
-    account: {
-      create: {
-        after: async (account) => {
-          if (
-            account.providerId === "github" &&
-            isAllowlistedOwner({ githubAccountId: account.accountId })
-          ) {
-            await prisma.user.update({
-              where: { id: account.userId },
-              data: { role: UserRole.ADMIN },
-            });
-          }
-        },
-      },
-    },
-  },
-  plugins: [nextCookies()],
 });
