@@ -13,14 +13,14 @@ describe("resume download helpers", () => {
     assert.equal(sanitizeDownloadFileName(""), "resume.pdf");
   });
 
-  it("injects Cloudinary attachment flag once", () => {
+  it("injects Cloudinary attachment flag once without extension", () => {
     const url = buildResumeDownloadUrl(
       "https://res.cloudinary.com/demo/raw/upload/singhadiya/resume.pdf",
       "Rahul Resume.pdf",
     );
     assert.equal(
       url,
-      "https://res.cloudinary.com/demo/raw/upload/fl_attachment:Rahul-Resume.pdf/singhadiya/resume.pdf",
+      "https://res.cloudinary.com/demo/raw/upload/fl_attachment:Rahul-Resume/singhadiya/resume.pdf",
     );
     assert.equal(buildResumeDownloadUrl(url, "Rahul Resume.pdf"), url);
   });

@@ -22,7 +22,10 @@ export function buildResumeDownloadUrl(rawUrl: string, fileName: string): string
 
   const safeName = sanitizeDownloadFileName(fileName);
   if (parsed.hostname === "res.cloudinary.com" && parsed.pathname.includes("/upload/")) {
-    const attachmentFlag = `fl_attachment:${encodeURIComponent(safeName)}`;
+    // Cloudinary rejects dots/extensions inside fl_attachment:<name> on transformation URLs.
+    const attachmentName =
+      safeName.replace(/\.pdf$/i, "").replace(/\./g, "-") || "resume";
+    const attachmentFlag = `fl_attachment:${encodeURIComponent(attachmentName)}`;
     if (!parsed.pathname.includes("/fl_attachment")) {
       parsed.pathname = parsed.pathname.replace("/upload/", `/upload/${attachmentFlag}/`);
     }
