@@ -8,7 +8,10 @@ type PhraseCyclerProps = {
   phrases: readonly string[];
 };
 
-const CYCLE_INTERVAL_MS = 2800;
+const CYCLE_INTERVAL_MS = 3200;
+const CHAR_STAGGER_SECONDS = 0.03;
+const CHAR_DURATION_SECONDS = 0.24;
+const BRAND_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function PhraseCycler({ phrases }: PhraseCyclerProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -51,13 +54,46 @@ export function PhraseCycler({ phrases }: PhraseCyclerProps) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={activePhrase}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 8, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8, filter: "blur(6px)" }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="block truncate"
+            initial={prefersReducedMotion ? false : "hidden"}
+            animate="visible"
+            exit={prefersReducedMotion ? undefined : "exit"}
+            variants={{
+              hidden: {},
+              visible: {
+                transition: { staggerChildren: CHAR_STAGGER_SECONDS },
+              },
+              exit: {
+                opacity: 0,
+                y: -6,
+                transition: { duration: 0.18, ease: BRAND_EASE },
+              },
+            }}
+            className="flex flex-wrap items-center"
           >
-            {activePhrase}
+            {Array.from(activePhrase).map((char, charIndex) => (
+              <motion.span
+                key={`${activePhrase}-${charIndex}`}
+                variants={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        hidden: { opacity: 0, y: 8, filter: "blur(4px)" },
+                        visible: {
+                          opacity: 1,
+                          y: 0,
+                          filter: "blur(0px)",
+                          transition: {
+                            duration: CHAR_DURATION_SECONDS,
+                            ease: BRAND_EASE,
+                          },
+                        },
+                      }
+                }
+                className="inline-block whitespace-pre"
+              >
+                {char}
+              </motion.span>
+            ))}
           </motion.span>
         </AnimatePresence>
       </div>
