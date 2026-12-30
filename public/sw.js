@@ -1,4 +1,4 @@
-const CACHE_NAME = "singhadiya-dev-offline-v1";
+const CACHE_NAME = "singhadiya-dev-offline-v2";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {

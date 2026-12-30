@@ -9,6 +9,13 @@ export function RetryButton() {
       variant="primary"
       size="md"
       onClick={() => window.location.reload()}
+      style={{
+        padding: "10px 24px",
+        borderRadius: "9999px",
+        fontSize: "14px",
+        fontWeight: 600,
+        cursor: "pointer",
+      }}
     >
       Retry
     </Button>

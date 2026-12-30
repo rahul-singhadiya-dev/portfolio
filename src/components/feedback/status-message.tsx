@@ -25,6 +25,8 @@ export function StatusMessage({
     >
       <svg
         viewBox="0 0 64 64"
+        width="48"
+        height="48"
         className="size-12 text-text-primary"
         aria-hidden="true"
       >
